@@ -9,7 +9,7 @@ metadata:
       properties:
         action:
           type: string
-          enum: [model_search, model_library, model_download, register, summary, probe, preview, start, observe, stop, resume, predict, compare, gguf, merged, collect, wasm]
+          enum: [model_search, model_library, model_download, register, summary, history, artifact_manifest, decision_questions, probe, preview, start, observe, stop, resume, predict, compare, gguf, merged, collect, wasm]
         params:
           type: object
           additionalProperties: true
@@ -37,3 +37,5 @@ Use `predict` with the run ID, a new state and a questions object. Read the answ
 For model discovery use model_search with source unsloth, huggingface, ollama or lm_studio. Local app catalogs list installed inference models. Find and verify the corresponding training repository before selecting it. model_download accepts notebook and repo. model_library reports bytes and the verified runtime path. For training from random initialization choose recipe scratch and an unquantized architecture with a tokenizer; the worker exports a full model.
 
 Users can prepare JSONL in **Datasets** from saved chats and knowledge files, review or label examples, and copy a version to a named notebook. Use the resulting runtime path for preview and training. The source index stays with the saved dataset in Agent Zero. A run trains independently of model assignment. Applying a decision adapter to a job or replacing the current chat model is a separate user choice.
+
+Use `history` for the complete recorded events or worker log and `artifact_manifest` for the recorded file checksums. Follow the cursor examples in the [observer skill](../training-observer/SKILL.md). Use `decision_questions` with the run ID to retrieve the trained schema before testing an adapter with `predict`.

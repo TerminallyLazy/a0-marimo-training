@@ -20,7 +20,7 @@ from usr.plugins.marimo_training.helpers.pair import Pair, clean_url
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = "marimo_training"
-READ = {"summary", "observe"}
+READ = {"summary", "observe", "history", "artifact_manifest"}
 NOTEBOOK = {
     "widgets",
     "widget",
@@ -36,6 +36,7 @@ NOTEBOOK = {
     "preview",
 }
 TRAIN = {
+    "decision_questions",
     "model_download",
     "model_library",
     "predict",
@@ -438,7 +439,7 @@ class Workspace:
             )
         ):
             raise ValueError("This agent lacks permission for that notebook operation.")
-        if action == "decision_questions" and role == "user" and row:
+        if action == "decision_questions" and role in {"user", "train"} and row:
             from contextlib import closing
 
             with closing(self.kernel(book)) as pair:
@@ -454,13 +455,16 @@ class Workspace:
                     (int(p.get("enable") is True), book["id"]),
                 )
             return {"enabled": p.get("enable") is True}
-        if action not in NOTEBOOK | TRAIN | {"observe", "upload"}:
+        if action not in NOTEBOOK | TRAIN | READ | {"upload"}:
             raise ValueError("Unknown operation")
         if (
             action
             in {
                 "predict",
                 "observe",
+                "history",
+                "artifact_manifest",
+                "decision_questions",
                 "stop",
                 "resume",
                 "collect",

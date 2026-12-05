@@ -30,6 +30,12 @@ The dashboard updates as the worker reports measurements. Hover or tap a point t
 
 The WASM report preserves the run for interactive viewing in a browser. Extract the ZIP and serve it over HTTP. **Bundle offline runtime** includes Python and the report’s pinned dependencies. The first offline export downloads and verifies them. Later exports reuse the notebook guest’s cache. [marimo WASM hosting](https://docs.marimo.io/guides/publishing/self_host_wasm/)
 
+## Control a run from chat
+
+With an execution-enabled notebook selected, a parent agent or subagent can load **unsloth-training** to search for weights, preview a dataset, start a run, stop at a checkpoint, resume, evaluate and collect exports. **marimo-pair** gives an authorized agent access to notebook cells, outputs, widgets and Python. A monitor with **training-observer** can inspect progress, evaluation, the full recorded event stream and worker log, and artifact file checksums. The monitor can poll independently while the dashboard is closed.
+
+For example, ask “Use the reviewed dataset I copied to the notebook. Run a short decision fine-tune, have a subagent monitor loss and checkpoints, then collect the adapter and report its held-out results.” The user chooses the notebook connection and GPU allocation, which private Agent Zero sources to send, and whether to apply a trained model in Agent Zero.
+
 ## Apply a model in Agent Zero
 
 For a **chat model**, load the saved language model in an OpenAI-compatible inference server. Under **Artifacts → Chat model endpoint**, select its loaded model. The plugin verifies a completion and applies Agent Zero’s per-chat override. Model Configuration must allow chat overrides.

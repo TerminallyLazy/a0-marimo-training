@@ -16,6 +16,12 @@ The trained adapter was assigned the verification job. An Agent Zero parent and 
 
 Collection transferred eight adapter files, including the decision head, LoRA weights, tokenizer and calibration settings. All eight checksums matched the files in a separate restore directory. A fresh Unsloth process loaded that directory with the original base available and reproduced all three answers and their probability distributions.
 
+## Parent and subagent control
+
+In a separate synthetic decision fine-tune on the molab Blackwell, a parent called the native trainer to probe the GPU, preview the dataset, and start an 80-step run. A subordinate with the observer skill read live loss, gradient norm, learning rate, tokens per second and GPU memory. The parent requested a stop and the worker saved checkpoint 14. A subordinate with the trainer skill resumed that checkpoint. The parent observed step 80 and the evaluation results. The subordinate collected eight verified adapter files.
+
+Using the 0.2.3 observer, both agents independently read the recorded history. The event stream contained 34,122 bytes and the worker log contained 33,613 bytes, each spanning three tool responses. The observer inspected checksums for the adapter and both checkpoints. Calling stop through the observer tool was rejected. The trainer also retrieved the adapter’s trained question schema. This check used the native skill tools and left decision-model assignment off.
+
 ## WebUI and framework
 
 | Workflow | Observed result |

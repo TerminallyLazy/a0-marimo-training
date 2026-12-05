@@ -239,6 +239,54 @@ def latest(folder):
     return state
 
 
+def page_offset(params):
+    cursor = params.get("cursor", 0)
+    if type(cursor) is not int or not 0 <= cursor <= 2**63 - 1:
+        raise ValueError("Use the nonnegative cursor returned by the previous page.")
+    return cursor
+
+
+def history(folder, params):
+    import codecs
+
+    source = params.get("stream", "events")
+    filenames = {"events": "events.jsonl", "log": "worker.log"}
+    if source not in filenames:
+        raise ValueError("Choose the events or log stream.")
+    cursor = page_offset(params)
+    path = folder / filenames[source]
+    text = ""
+    more = False
+    if path.exists():
+        with path.open("rb") as stream:
+            if cursor > os.fstat(stream.fileno()).st_size:
+                raise ValueError(
+                    "This stream is shorter than the cursor. Restart at zero."
+                )
+            stream.seek(cursor)
+            data = stream.read(16384)
+            more = bool(stream.read(1))
+        # Keep ordinary records together. Long lines can span pages.
+        boundary = data.rfind(b"\n")
+        if more and boundary >= 0:
+            data = data[: boundary + 1]
+        decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+        text = decoder.decode(data, final=False)
+        pending, _ = decoder.getstate()
+        if (
+            pending
+            and not more
+            and latest(folder)["status"]
+            in {"completed", "failed", "stopped", "interrupted"}
+        ):
+            text += decoder.decode(b"", final=True)
+            pending = b""
+        cursor += len(data) - len(pending)
+    elif cursor:
+        raise ValueError("This stream is missing. Restart at zero.")
+    return {"stream": source, "text": text, "cursor": cursor, "has_more": more}
+
+
 def observe(folder, cursor):
     cursor = max(0, int(cursor))
     events = []
@@ -623,9 +671,11 @@ async def operation(action, p, scope):
         return {"directory": str(folder)}
     if action in {"start", "resume", "gguf", "merged", "compare", "predict"}:
         return launch(folder, action, p)
-    if action == "observe":
+    if action in {"observe", "history"}:
         if not (folder / "spec.json").is_file():
             raise ValueError("Run directory is missing on this runtime.")
+        if action == "history":
+            return history(folder, p)
         return observe(folder, p.get("cursor", 0))
     if action == "stop":
         (folder / "stop").touch()
@@ -633,7 +683,27 @@ async def operation(action, p, scope):
     name = valid(
         p["artifact"], r"(?:model|adapter|merged|gguf|checkpoint-[0-9]+|report)"
     )
-    manifest = json.loads((folder / (name + ".manifest.json")).read_text())
+    file = folder / (name + ".manifest.json")
+    if action == "artifact_manifest" and not file.is_file():
+        raise ValueError("This artifact has no completed manifest on the runtime.")
+    raw = file.read_bytes()
+    manifest = json.loads(raw)
+    if action == "artifact_manifest":
+        cursor = page_offset(p)
+        version = hashlib.sha256(raw).hexdigest()
+        if cursor > len(manifest) or (
+            p.get("digest") is not None and p["digest"] != version
+        ):
+            raise ValueError("The artifact listing changed. Restart at zero.")
+        page = manifest[cursor : cursor + 64]
+        end = cursor + len(page)
+        return {
+            "artifact": name,
+            "files": page,
+            "digest": version,
+            "cursor": end,
+            "has_more": end < len(manifest),
+        }
     if action == "manifest":
         return manifest
     if action == "chunk":
