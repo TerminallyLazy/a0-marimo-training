@@ -1,0 +1,353 @@
+{
+  "assets": {
+    "packages/015380fbb70f22b517c15ce29163b47886fdda69b3e3823d71f4bbb0c3461746/pyodide_http-0.2.2-py3-none-any.whl": {
+      "sha256": "015380fbb70f22b517c15ce29163b47886fdda69b3e3823d71f4bbb0c3461746",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pyodide_http-0.2.2-py3-none-any.whl"
+    },
+    "packages/17399dc0473330412c1a2688b4517de86b26bfcc3320a9605c813fe2efa633db/marimo_base-0.26.1-py3-none-any.whl": {
+      "sha256": "17399dc0473330412c1a2688b4517de86b26bfcc3320a9605c813fe2efa633db",
+      "url": "https://files.pythonhosted.org/packages/7d/86/2955fbd33c23ee8276b9cc2bec0e91bcf60b248a3ebcefe16e56ef9f5694/marimo_base-0.26.1-py3-none-any.whl"
+    },
+    "packages/1f8dfa4a33a6dbff878c3e9be4c3b455dfcaf2a9322f1357db00e4e92e95b84b/narwhals-2.19.0-py3-none-any.whl": {
+      "sha256": "1f8dfa4a33a6dbff878c3e9be4c3b455dfcaf2a9322f1357db00e4e92e95b84b",
+      "url": "https://files.pythonhosted.org/packages/37/72/e61e3091e0e00fae9d3a8ef85ece9d2cd4b5966058e1f2901ce42679eebf/narwhals-2.19.0-py3-none-any.whl"
+    },
+    "packages/249c8ea61fb366832a25f6c8072ed84e70b56d7fe29be1a57c878194f6ab4a05/docutils-0.22.4-py3-none-any.whl": {
+      "sha256": "249c8ea61fb366832a25f6c8072ed84e70b56d7fe29be1a57c878194f6ab4a05",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/docutils-0.22.4-py3-none-any.whl"
+    },
+    "packages/28e18b0a03c0223769663ee5797351d2290908737b692c902db1965eff19e7ab/msgspec-0.20.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl": {
+      "sha256": "28e18b0a03c0223769663ee5797351d2290908737b692c902db1965eff19e7ab",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/msgspec-0.20.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl"
+    },
+    "packages/3bb2b7a1f7b685f85b11fed1ef10f8a9148bceb49853e47a294a3dd963c1dd7d/black-24.10.0-py3-none-any.whl": {
+      "sha256": "3bb2b7a1f7b685f85b11fed1ef10f8a9148bceb49853e47a294a3dd963c1dd7d",
+      "url": "https://files.pythonhosted.org/packages/8d/a7/4b27c50537ebca8bec139b872861f9d2bf501c5ec51fcf897cb924d9e264/black-24.10.0-py3-none-any.whl"
+    },
+    "packages/4392f6c0eb8a5668a69e23d168ffa70f0be9ccfd32b5cc2d26a34ae5b844552d/mypy_extensions-1.0.0-py3-none-any.whl": {
+      "sha256": "4392f6c0eb8a5668a69e23d168ffa70f0be9ccfd32b5cc2d26a34ae5b844552d",
+      "url": "https://files.pythonhosted.org/packages/2a/e2/5d3f6ada4297caebe1a2add3b126fe800c96f56dbe5d1988a2cbe0b267aa/mypy_extensions-1.0.0-py3-none-any.whl"
+    },
+    "packages/4a62fa48b4a70d44a3beaa93d38785373056dfbc3c8f61eb7914c2893a537e62/pyyaml-6.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl": {
+      "sha256": "4a62fa48b4a70d44a3beaa93d38785373056dfbc3c8f61eb7914c2893a537e62",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pyyaml-6.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl"
+    },
+    "packages/69300e8d9e4a22e77d3c4e6b772301764d2d46ce2a0e4a03b409e8412d82d308/platformdirs-4.9.4-py3-none-any.whl": {
+      "sha256": "69300e8d9e4a22e77d3c4e6b772301764d2d46ce2a0e4a03b409e8412d82d308",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/platformdirs-4.9.4-py3-none-any.whl"
+    },
+    "packages/6c13c4ecc241e49c4fea0fd165f766fc5f2d915c2a6729feed44e8cc199e2005/jedi-0.19.2-py2.py3-none-any.whl": {
+      "sha256": "6c13c4ecc241e49c4fea0fd165f766fc5f2d915c2a6729feed44e8cc199e2005",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/jedi-0.19.2-py2.py3-none-any.whl"
+    },
+    "packages/767492e969d08e750366b23ac2c25237fdba88f9ee0bacb6e4e9832a67796984/parso-0.8.6-py2.py3-none-any.whl": {
+      "sha256": "767492e969d08e750366b23ac2c25237fdba88f9ee0bacb6e4e9832a67796984",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/parso-0.8.6-py2.py3-none-any.whl"
+    },
+    "packages/80bd0a62a8bbadb7aa4ba2eb00423d3735523a508bdd4aea54ad79b65fd4ebbf/micropip-0.11.1-py3-none-any.whl": {
+      "sha256": "80bd0a62a8bbadb7aa4ba2eb00423d3735523a508bdd4aea54ad79b65fd4ebbf",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/micropip-0.11.1-py3-none-any.whl"
+    },
+    "packages/96344f7674d7e2fd9f76eb766693de04c9d6ad1cce5458978d80899b23cbd56c/click-8.3.1-py3-none-any.whl": {
+      "sha256": "96344f7674d7e2fd9f76eb766693de04c9d6ad1cce5458978d80899b23cbd56c",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/click-8.3.1-py3-none-any.whl"
+    },
+    "packages/a0d503e138a4c123b27490a4f7beda6a01c6f288df0e4a8b79c7eb0dc7b4cc08/pathspec-0.12.1-py3-none-any.whl": {
+      "sha256": "a0d503e138a4c123b27490a4f7beda6a01c6f288df0e4a8b79c7eb0dc7b4cc08",
+      "url": "https://files.pythonhosted.org/packages/cc/20/ff623b09d963f88bfde16306a54e12ee5ea43e9b597108672ff3a408aad6/pathspec-0.12.1-py3-none-any.whl"
+    },
+    "packages/b5f9dcd6882f715bf582db6f19813d4c1e64ecbd1899348f827bd059c275e7c1/packaging-26.1-py3-none-any.whl": {
+      "sha256": "b5f9dcd6882f715bf582db6f19813d4c1e64ecbd1899348f827bd059c275e7c1",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/packaging-26.1-py3-none-any.whl"
+    },
+    "packages/d7a5d08014fc571e80ca21dd6f854e31f94c489800350564d55d15b3c41e76b6/pymdown_extensions-10.21.3-py3-none-any.whl": {
+      "sha256": "d7a5d08014fc571e80ca21dd6f854e31f94c489800350564d55d15b3c41e76b6",
+      "url": "https://files.pythonhosted.org/packages/7e/85/545a951eecc270fcd688288c600017e2050a1aacb56c711d208586d3e470/pymdown_extensions-10.21.3-py3-none-any.whl"
+    },
+    "packages/e91464b71ae3ee7afd3017d9f358ef0baf158fd9a298db92f1d4761133824c36/markdown-3.10.2-py3-none-any.whl": {
+      "sha256": "e91464b71ae3ee7afd3017d9f358ef0baf158fd9a298db92f1d4761133824c36",
+      "url": "https://files.pythonhosted.org/packages/de/1f/77fa3081e4f66ca3576c896ae5d31c3002ac6607f9747d2e3aa49227e464/markdown-3.10.2-py3-none-any.whl"
+    },
+    "packages/f6a334f8a09102f73df39be89f58a0cb714e994f679ae7bc290ef5209b965ac6/pygments-2.20.0-py3-none-any.whl": {
+      "sha256": "f6a334f8a09102f73df39be89f58a0cb714e994f679ae7bc290ef5209b965ac6",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pygments-2.20.0-py3-none-any.whl"
+    },
+    "pyodide/pyodide.asm.mjs": {
+      "sha256": "7808c4d7a9fee23a02b0c8b7bbd51b1358e8d41bbe89e5c0ee9c0c4db7b9328f",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pyodide.asm.mjs"
+    },
+    "pyodide/pyodide.asm.wasm": {
+      "sha256": "4d23bd074cc536a96660c9168e223e3aaf01944096ad829737a9c87fec4b28eb",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pyodide.asm.wasm"
+    },
+    "pyodide/pyodide.mjs": {
+      "sha256": "3abfa8bfc2d1dc9d733f4b0b5c3b35bb469295e455abf13f5c0fac70a1c2e961",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pyodide.mjs"
+    },
+    "pyodide/python_stdlib.zip": {
+      "sha256": "1215cd239a270c13a3ecb1a84c84b7b3241baf7ea7f54615f00d79ff69c82787",
+      "url": "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/python_stdlib.zip"
+    }
+  },
+  "lockfile": {
+    "info": {
+      "abi_version": "2026_0",
+      "arch": "wasm32",
+      "platform": "emscripten_5_0_3",
+      "python": "3.14.0"
+    },
+    "packages": {
+      "black": {
+        "depends": [
+          "click",
+          "mypy-extensions",
+          "packaging",
+          "pathspec",
+          "platformdirs"
+        ],
+        "file_name": "../packages/3bb2b7a1f7b685f85b11fed1ef10f8a9148bceb49853e47a294a3dd963c1dd7d/black-24.10.0-py3-none-any.whl",
+        "imports": [
+          "black"
+        ],
+        "install_dir": "site",
+        "name": "black",
+        "sha256": "3bb2b7a1f7b685f85b11fed1ef10f8a9148bceb49853e47a294a3dd963c1dd7d",
+        "version": "24.10.0"
+      },
+      "click": {
+        "depends": [],
+        "file_name": "../packages/96344f7674d7e2fd9f76eb766693de04c9d6ad1cce5458978d80899b23cbd56c/click-8.3.1-py3-none-any.whl",
+        "imports": [
+          "click"
+        ],
+        "install_dir": "site",
+        "name": "click",
+        "package_type": "package",
+        "sha256": "96344f7674d7e2fd9f76eb766693de04c9d6ad1cce5458978d80899b23cbd56c",
+        "unvendored_tests": false,
+        "version": "8.3.1"
+      },
+      "docutils": {
+        "depends": [],
+        "file_name": "../packages/249c8ea61fb366832a25f6c8072ed84e70b56d7fe29be1a57c878194f6ab4a05/docutils-0.22.4-py3-none-any.whl",
+        "imports": [
+          "docutils"
+        ],
+        "install_dir": "site",
+        "name": "docutils",
+        "package_type": "package",
+        "sha256": "249c8ea61fb366832a25f6c8072ed84e70b56d7fe29be1a57c878194f6ab4a05",
+        "unvendored_tests": false,
+        "version": "0.22.4"
+      },
+      "jedi": {
+        "depends": [
+          "parso"
+        ],
+        "file_name": "../packages/6c13c4ecc241e49c4fea0fd165f766fc5f2d915c2a6729feed44e8cc199e2005/jedi-0.19.2-py2.py3-none-any.whl",
+        "imports": [
+          "jedi"
+        ],
+        "install_dir": "site",
+        "name": "jedi",
+        "package_type": "package",
+        "sha256": "6c13c4ecc241e49c4fea0fd165f766fc5f2d915c2a6729feed44e8cc199e2005",
+        "unvendored_tests": true,
+        "version": "0.19.2"
+      },
+      "marimo": {
+        "depends": [
+          "markdown",
+          "narwhals",
+          "packaging",
+          "pymdown-extensions",
+          "msgspec"
+        ],
+        "file_name": "../packages/17399dc0473330412c1a2688b4517de86b26bfcc3320a9605c813fe2efa633db/marimo_base-0.26.1-py3-none-any.whl",
+        "imports": [],
+        "install_dir": "site",
+        "name": "marimo",
+        "sha256": "17399dc0473330412c1a2688b4517de86b26bfcc3320a9605c813fe2efa633db",
+        "version": "0.26.1"
+      },
+      "marimo-base": {
+        "depends": [
+          "markdown",
+          "narwhals",
+          "packaging",
+          "pymdown-extensions",
+          "msgspec"
+        ],
+        "file_name": "../packages/17399dc0473330412c1a2688b4517de86b26bfcc3320a9605c813fe2efa633db/marimo_base-0.26.1-py3-none-any.whl",
+        "imports": [],
+        "install_dir": "site",
+        "name": "marimo",
+        "sha256": "17399dc0473330412c1a2688b4517de86b26bfcc3320a9605c813fe2efa633db",
+        "version": "0.26.1"
+      },
+      "markdown": {
+        "depends": [],
+        "file_name": "../packages/e91464b71ae3ee7afd3017d9f358ef0baf158fd9a298db92f1d4761133824c36/markdown-3.10.2-py3-none-any.whl",
+        "imports": [
+          "markdown"
+        ],
+        "install_dir": "site",
+        "name": "Markdown",
+        "sha256": "e91464b71ae3ee7afd3017d9f358ef0baf158fd9a298db92f1d4761133824c36",
+        "version": "3.10.2"
+      },
+      "micropip": {
+        "depends": [],
+        "file_name": "../packages/80bd0a62a8bbadb7aa4ba2eb00423d3735523a508bdd4aea54ad79b65fd4ebbf/micropip-0.11.1-py3-none-any.whl",
+        "imports": [
+          "micropip"
+        ],
+        "install_dir": "site",
+        "name": "micropip",
+        "package_type": "package",
+        "sha256": "80bd0a62a8bbadb7aa4ba2eb00423d3735523a508bdd4aea54ad79b65fd4ebbf",
+        "unvendored_tests": false,
+        "version": "0.11.1"
+      },
+      "msgspec": {
+        "depends": [],
+        "file_name": "../packages/28e18b0a03c0223769663ee5797351d2290908737b692c902db1965eff19e7ab/msgspec-0.20.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "imports": [
+          "msgspec"
+        ],
+        "install_dir": "site",
+        "name": "msgspec",
+        "package_type": "package",
+        "sha256": "28e18b0a03c0223769663ee5797351d2290908737b692c902db1965eff19e7ab",
+        "unvendored_tests": false,
+        "version": "0.20.0"
+      },
+      "mypy-extensions": {
+        "depends": [],
+        "file_name": "../packages/4392f6c0eb8a5668a69e23d168ffa70f0be9ccfd32b5cc2d26a34ae5b844552d/mypy_extensions-1.0.0-py3-none-any.whl",
+        "imports": [
+          "mypy_extensions"
+        ],
+        "install_dir": "site",
+        "name": "mypy-extensions",
+        "sha256": "4392f6c0eb8a5668a69e23d168ffa70f0be9ccfd32b5cc2d26a34ae5b844552d",
+        "version": "1.0.0"
+      },
+      "narwhals": {
+        "depends": [],
+        "file_name": "../packages/1f8dfa4a33a6dbff878c3e9be4c3b455dfcaf2a9322f1357db00e4e92e95b84b/narwhals-2.19.0-py3-none-any.whl",
+        "imports": [
+          "narwhals"
+        ],
+        "install_dir": "site",
+        "name": "narwhals",
+        "sha256": "1f8dfa4a33a6dbff878c3e9be4c3b455dfcaf2a9322f1357db00e4e92e95b84b",
+        "version": "2.19.0"
+      },
+      "packaging": {
+        "depends": [],
+        "file_name": "../packages/b5f9dcd6882f715bf582db6f19813d4c1e64ecbd1899348f827bd059c275e7c1/packaging-26.1-py3-none-any.whl",
+        "imports": [
+          "packaging"
+        ],
+        "install_dir": "site",
+        "name": "packaging",
+        "package_type": "package",
+        "sha256": "b5f9dcd6882f715bf582db6f19813d4c1e64ecbd1899348f827bd059c275e7c1",
+        "unvendored_tests": false,
+        "version": "26.1"
+      },
+      "parso": {
+        "depends": [],
+        "file_name": "../packages/767492e969d08e750366b23ac2c25237fdba88f9ee0bacb6e4e9832a67796984/parso-0.8.6-py2.py3-none-any.whl",
+        "imports": [
+          "parso"
+        ],
+        "install_dir": "site",
+        "name": "parso",
+        "package_type": "package",
+        "sha256": "767492e969d08e750366b23ac2c25237fdba88f9ee0bacb6e4e9832a67796984",
+        "unvendored_tests": false,
+        "version": "0.8.6"
+      },
+      "pathspec": {
+        "depends": [],
+        "file_name": "../packages/a0d503e138a4c123b27490a4f7beda6a01c6f288df0e4a8b79c7eb0dc7b4cc08/pathspec-0.12.1-py3-none-any.whl",
+        "imports": [
+          "pathspec"
+        ],
+        "install_dir": "site",
+        "name": "pathspec",
+        "sha256": "a0d503e138a4c123b27490a4f7beda6a01c6f288df0e4a8b79c7eb0dc7b4cc08",
+        "version": "0.12.1"
+      },
+      "platformdirs": {
+        "depends": [],
+        "file_name": "../packages/69300e8d9e4a22e77d3c4e6b772301764d2d46ce2a0e4a03b409e8412d82d308/platformdirs-4.9.4-py3-none-any.whl",
+        "imports": [
+          "platformdirs"
+        ],
+        "install_dir": "site",
+        "name": "platformdirs",
+        "package_type": "package",
+        "sha256": "69300e8d9e4a22e77d3c4e6b772301764d2d46ce2a0e4a03b409e8412d82d308",
+        "unvendored_tests": false,
+        "version": "4.9.4"
+      },
+      "pygments": {
+        "depends": [],
+        "file_name": "../packages/f6a334f8a09102f73df39be89f58a0cb714e994f679ae7bc290ef5209b965ac6/pygments-2.20.0-py3-none-any.whl",
+        "imports": [
+          "pygments"
+        ],
+        "install_dir": "site",
+        "name": "Pygments",
+        "package_type": "package",
+        "sha256": "f6a334f8a09102f73df39be89f58a0cb714e994f679ae7bc290ef5209b965ac6",
+        "unvendored_tests": false,
+        "version": "2.20.0"
+      },
+      "pymdown-extensions": {
+        "depends": [
+          "markdown",
+          "pyyaml"
+        ],
+        "file_name": "../packages/d7a5d08014fc571e80ca21dd6f854e31f94c489800350564d55d15b3c41e76b6/pymdown_extensions-10.21.3-py3-none-any.whl",
+        "imports": [],
+        "install_dir": "site",
+        "name": "pymdown-extensions",
+        "sha256": "d7a5d08014fc571e80ca21dd6f854e31f94c489800350564d55d15b3c41e76b6",
+        "version": "10.21.3"
+      },
+      "pyodide-http": {
+        "depends": [],
+        "file_name": "../packages/015380fbb70f22b517c15ce29163b47886fdda69b3e3823d71f4bbb0c3461746/pyodide_http-0.2.2-py3-none-any.whl",
+        "imports": [
+          "pyodide_http"
+        ],
+        "install_dir": "site",
+        "name": "pyodide-http",
+        "package_type": "package",
+        "sha256": "015380fbb70f22b517c15ce29163b47886fdda69b3e3823d71f4bbb0c3461746",
+        "unvendored_tests": false,
+        "version": "0.2.2"
+      },
+      "pyyaml": {
+        "depends": [],
+        "file_name": "../packages/4a62fa48b4a70d44a3beaa93d38785373056dfbc3c8f61eb7914c2893a537e62/pyyaml-6.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "imports": [
+          "_yaml",
+          "yaml"
+        ],
+        "install_dir": "site",
+        "name": "pyyaml",
+        "package_type": "package",
+        "sha256": "4a62fa48b4a70d44a3beaa93d38785373056dfbc3c8f61eb7914c2893a537e62",
+        "unvendored_tests": false,
+        "version": "6.0.3"
+      }
+    }
+  },
+  "marimo": "0.26.1",
+  "pyodide": "314.0.0"
+}

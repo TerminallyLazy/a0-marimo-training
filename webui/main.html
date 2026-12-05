@@ -1,0 +1,1657 @@
+<html>
+  <head>
+    <title>Model Training</title>
+    <link rel="stylesheet" href="/plugins/marimo_training/webui/style.css" />
+    <script
+      type="module"
+      src="/plugins/marimo_training/webui/store.js"
+    ></script>
+  </head>
+  <body>
+    <div class="mt-host" x-data>
+      <template x-if="$store.modelTraining"
+        ><section
+          class="mt"
+          x-data="$store.modelTraining"
+          aria-label="Model Training"
+        >
+          <header class="mt-top">
+            <h2>Model Training</h2>
+            <button
+              type="button"
+              class="button"
+              @click="newRun()"
+              :disabled="Boolean(busy)"
+            >
+              New run
+            </button>
+          </header>
+          <nav aria-label="Training views" class="mt-nav">
+            <template
+              x-for="item in ['Notebook','Models','Datasets','Runs','Artifacts']"
+              ><button
+                type="button"
+                @click="openTab(item)"
+                :aria-current="tab===item?'page':null"
+                x-text="item"
+              ></button
+            ></template>
+          </nav>
+          <p class="mt-busy" x-show="busy" role="status">
+            <progress></progress><span x-text="busy"></span>
+          </p>
+          <template x-if="form==='connect'"
+            ><div class="mt-body">
+              <div class="mt-title">
+                <img
+                  src="/plugins/marimo_training/webui/assets/marimo.svg"
+                  alt=""
+                />
+                <h3>Connect a notebook</h3>
+              </div>
+              <label class="mt-field"
+                ><span>Runtime</span
+                ><select
+                  x-model="mode"
+                  @change="choices=[];remote='';pairSession=''"
+                  :disabled="Boolean(replaceBook)"
+                >
+                  <option value="local">Managed local notebook</option>
+                  <option value="remote">molab or another marimo server</option>
+                </select></label
+              >
+              <div x-show="mode==='local'" class="mt-stack">
+                <label class="mt-field"
+                  ><span>Notebook</span
+                  ><select x-model="localChoice" @change="choices=[];remote=''">
+                    <option value="create">Create notebook</option>
+                    <option value="open">Open existing notebook</option>
+                  </select></label
+                >
+                <template x-if="localChoice==='open' && choices.length"
+                  ><select x-model="remote" aria-label="Local notebooks">
+                    <template x-for="c in choices"
+                      ><option :value="c.id" x-text="c.name"></option
+                    ></template></select
+                ></template>
+                <label x-show="localChoice==='create'" class="mt-field"
+                  ><span>Notebook name</span
+                  ><input x-model="newName" maxlength="66"
+                /></label>
+              </div>
+              <div x-show="mode==='remote'" class="mt-stack">
+                <button type="button" class="button" @click="provider()">
+                  Open molab in Browser
+                </button>
+                <label class="mt-field"
+                  ><span>Pair prompt</span
+                  ><input
+                    type="password"
+                    placeholder="Paste to connect"
+                    autocomplete="off"
+                    @paste="pastePair($event)"
+                    @input="$event.target.value=''"
+                /></label>
+                <small
+                  >In the notebook, choose Pair with an agent → Prompt → Copy
+                  prompt.</small
+                >
+                <details>
+                  <summary>Enter connection details manually</summary>
+                  <div class="mt-stack">
+                    <label class="mt-field"
+                      ><span>Pair server URL</span
+                      ><input
+                        x-model="url"
+                        type="url"
+                        placeholder="https://…"
+                        autocomplete="off"
+                    /></label>
+                    <label class="mt-field"
+                      ><span>Pair token</span
+                      ><input
+                        x-model="token"
+                        type="password"
+                        autocomplete="off"
+                    /></label>
+                  </div>
+                </details>
+                <label class="mt-field" x-show="choices.length"
+                  ><span>Running notebook</span
+                  ><select x-model="remote">
+                    <template x-for="c in choices"
+                      ><option :value="c.id" x-text="c.name"></option
+                    ></template></select
+                ></label>
+                <small>GPU selection is in the molab notebook header.</small>
+              </div>
+              <label x-show="!replaceBook" class="mt-toggle"
+                ><input type="checkbox" role="switch" x-model="allowAgents" /><i
+                  aria-hidden="true"
+                ></i
+                ><span>Allow agent and subagent execution</span></label
+              >
+              <div class="mt-actions">
+                <button
+                  type="button"
+                  class="button"
+                  @click="connect()"
+                  :disabled="Boolean(busy)"
+                >
+                  Connect</button
+                ><button
+                  type="button"
+                  class="button"
+                  @click="form='';intent='';pendingDownload=null"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div></template
+          >
+          <template x-if="form==='run'"
+            ><div class="mt-body">
+              <div class="mt-title">
+                <img
+                  src="/plugins/marimo_training/webui/assets/unsloth.png"
+                  alt="Unsloth"
+                />
+                <h3>New run</h3>
+              </div>
+              <label class="mt-field"
+                ><span>Notebook</span
+                ><select
+                  x-model="notebook"
+                  @change="rememberSelection();probe=null;examples=[]"
+                >
+                  <template x-for="b in notebooks"
+                    ><option
+                      :value="b.id"
+                      :selected="b.id===notebook"
+                      x-text="b.name+' · '+b.runtime"
+                    ></option
+                  ></template></select
+              ></label>
+              <div class="mt-field">
+                <span>Model</span>
+                <button class="mt-model-pick" @click="chooseModels()">
+                  <x-icon name="database"></x-icon
+                  ><strong
+                    x-text="modelLabel||spec.model||'Choose a model'"
+                  ></strong
+                  ><x-icon name="chevron_right"></x-icon>
+                </button>
+                <details>
+                  <summary>Enter model ID or runtime path</summary>
+                  <div class="mt-stack">
+                    <input
+                      aria-label="Model ID or path"
+                      x-model="spec.model"
+                      @input="modelLabel=''"
+                      placeholder="organization/model or /models/model"
+                    /><input
+                      aria-label="Model revision"
+                      x-model="spec.revision"
+                      placeholder="Revision (optional)"
+                    /><button class="button" @click="browse('model')">
+                      Browse runtime folders
+                    </button>
+                  </div>
+                </details>
+              </div>
+              <label class="mt-field"
+                ><span>Recipe</span
+                ><select x-model="spec.recipe">
+                  <option value="instruction">Instruction fine-tuning</option>
+                  <option value="scratch">Train from scratch</option>
+                  <option value="pretraining">Continued pretraining</option>
+                  <option value="decision">Decision-model fine-tuning</option>
+                </select></label
+              >
+              <small x-show="spec.recipe==='scratch'"
+                >Uses the selected architecture and tokenizer, initializes new
+                weights, and trains the full language model on text.</small
+              >
+              <small x-show="spec.recipe==='decision'"
+                >Each JSONL row needs a state, questions and gold answers. Use
+                choice, yes/no (noul) or ordered score questions.</small
+              >
+              <label class="mt-field"
+                ><span>Dataset on runtime</span
+                ><input
+                  x-model="spec.dataset"
+                  placeholder="/path/to/training.jsonl"
+              /></label>
+              <div class="mt-actions">
+                <button class="button" @click="browse('dataset')">
+                  Browse datasets
+                </button>
+              </div>
+              <template x-if="picker"
+                ><div class="mt-stack">
+                  <small x-text="picker.path"></small>
+                  <div class="mt-actions">
+                    <button
+                      class="button"
+                      @click="browse(pickFor,picker.parent)"
+                    >
+                      Parent folder</button
+                    ><button
+                      class="button"
+                      x-show="pickFor==='model'"
+                      @click="choosePath(picker.path)"
+                    >
+                      Use this folder</button
+                    ><button class="button" @click="picker=null">Close</button>
+                  </div>
+                  <div class="mt-file-list">
+                    <template x-for="f in picker.entries"
+                      ><button
+                        class="text-button"
+                        @click="f.directory?browse(pickFor,f.path):choosePath(f.path)"
+                        x-show="f.directory||pickFor==='dataset'"
+                        x-text="f.name+(f.directory?'/':'')"
+                      ></button
+                    ></template>
+                  </div></div
+              ></template>
+              <details>
+                <summary>Upload JSONL from this device</summary>
+                <input
+                  type="file"
+                  accept=".jsonl"
+                  @change="uploadFile=$event.target.files[0]"
+                /><button
+                  class="button"
+                  type="button"
+                  :disabled="!uploadFile || Boolean(busy)"
+                  @click="upload()"
+                  x-text="'Upload to '+(book?.runtime||'runtime')"
+                ></button>
+              </details>
+              <button
+                type="button"
+                class="button"
+                @click="preview()"
+                :disabled="Boolean(busy) || !spec.dataset"
+              >
+                Preview examples
+              </button>
+              <template x-for="ex in examples">
+                <pre x-text="ex"></pre>
+              </template>
+              <details>
+                <summary>Training settings</summary>
+                <div class="mt-grid">
+                  <label class="mt-field"
+                    ><span>Optimizer steps</span
+                    ><input
+                      type="number"
+                      step="any"
+                      x-model.number="spec.steps"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Save every (steps)</span
+                    ><input
+                      type="number"
+                      step="any"
+                      x-model.number="spec.save_steps"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Sequence length</span
+                    ><input
+                      type="number"
+                      step="any"
+                      x-model.number="spec.sequence"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Batch size</span
+                    ><input
+                      type="number"
+                      step="any"
+                      x-model.number="spec.batch"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Accumulation</span
+                    ><input
+                      type="number"
+                      step="any"
+                      x-model.number="spec.accumulation"
+                  /></label>
+                  <label class="mt-field" x-show="spec.recipe!=='scratch'"
+                    ><span>LoRA rank</span
+                    ><input type="number" step="any" x-model.number="spec.rank"
+                  /></label>
+                  <label class="mt-field" x-show="spec.recipe!=='scratch'"
+                    ><span>LoRA alpha</span
+                    ><input
+                      type="number"
+                      step="any"
+                      x-model.number="spec.alpha"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Learning rate</span
+                    ><input
+                      type="number"
+                      step="any"
+                      x-model.number="spec.learning_rate"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Evaluation fraction</span
+                    ><input
+                      type="number"
+                      step="any"
+                      x-model.number="spec.eval_fraction"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Seed</span
+                    ><input type="number" step="any" x-model.number="spec.seed"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Precision</span
+                    ><select x-model="spec.precision">
+                      <option value="auto">Automatic</option>
+                      <option value="bf16">bfloat16</option>
+                      <option value="fp16">float16</option>
+                    </select></label
+                  >
+                  <label class="mt-field"
+                    ><span>Target modules</span
+                    ><input
+                      :value="spec.modules.join(', ')"
+                      @change="spec.modules=$event.target.value.split(',').map(s=>s.trim()).filter(Boolean)"
+                  /></label>
+                </div>
+                <label class="mt-toggle" x-show="spec.recipe!=='scratch'"
+                  ><input
+                    type="checkbox"
+                    role="switch"
+                    x-model="spec.qlora"
+                  /><i aria-hidden="true"></i><span>4-bit QLoRA</span></label
+                ><label class="mt-toggle"
+                  ><input
+                    type="checkbox"
+                    role="switch"
+                    x-model="spec.gradient_checkpointing"
+                  /><i aria-hidden="true"></i
+                  ><span>Gradient checkpointing</span></label
+                >
+              </details>
+              <small
+                x-show="probe"
+                x-text="probe?.gpu || 'No NVIDIA GPU detected'"
+              ></small>
+              <small
+                x-show="book"
+                x-text="'Artifacts will be written on '+book?.name+'.'"
+              ></small>
+              <div class="mt-actions">
+                <button
+                  type="button"
+                  class="button"
+                  @click="start()"
+                  :disabled="Boolean(busy) || !spec.dataset || !spec.model"
+                >
+                  Start training</button
+                ><button type="button" class="button" @click="form=''">
+                  Cancel
+                </button>
+              </div>
+            </div></template
+          >
+          <template x-if="tab==='Notebook' && !form"
+            ><div class="mt-body mt-notebook">
+              <template x-if="!book"
+                ><section class="mt-empty">
+                  <img
+                    width="44"
+                    src="/plugins/marimo_training/webui/assets/marimo.svg"
+                    alt="marimo"
+                  />
+                  <h3>Open a notebook</h3>
+                  <p>
+                    Create a local workspace or connect the notebook where your
+                    model will train.
+                  </p>
+                  <div class="mt-actions">
+                    <button class="button" @click="intent='';connectForm()">
+                      Create or connect notebook</button
+                    ><button class="button" @click="openTab('Models')">
+                      Browse models
+                    </button>
+                  </div>
+                </section></template
+              >
+              <template x-if="book"
+                ><div class="mt-notebook-layout">
+                  <div class="mt-bookbar">
+                    <img
+                      src="/plugins/marimo_training/webui/assets/marimo.svg"
+                      alt="marimo"
+                    /><select
+                      aria-label="Active notebook"
+                      x-model="notebook"
+                      @change="notebook=$event.target.value;openEditor(true)"
+                    >
+                      <template x-for="b in notebooks" :key="b.id"
+                        ><option
+                          :value="b.id"
+                          :selected="b.id===notebook"
+                          x-text="b.name.split('/').pop()+' · '+b.runtime"
+                        ></option
+                      ></template></select
+                    ><button class="button" @click="intent='';connectForm()">
+                      Connect
+                    </button>
+                  </div>
+                  <div class="mt-editor-wrap">
+                    <template x-if="editorSrc && editorBook===notebook"
+                      ><iframe
+                        class="mt-native-editor"
+                        :src="editorSrc"
+                        title="marimo notebook editor"
+                        aria-label="marimo notebook editor"
+                        sandbox="allow-scripts allow-forms allow-downloads"
+                        allowfullscreen
+                        referrerpolicy="no-referrer"
+                      ></iframe
+                    ></template>
+                    <p
+                      class="mt-editor-message"
+                      x-show="!editorSrc || !editorReady"
+                      x-text="editorError||'Opening notebook…'"
+                    ></p>
+                  </div>
+                  <details class="mt-notebook-options">
+                    <summary>Notebook settings</summary>
+                    <div class="mt-stack">
+                      <label class="mt-toggle"
+                        ><input
+                          type="checkbox"
+                          role="switch"
+                          :checked="book.agent"
+                          @change="grant($event.target.checked)"
+                        /><i></i
+                        ><span>Allow agent and subagent execution</span></label
+                      >
+                      <div class="mt-actions">
+                        <button class="button" @click="openEditor(true)">
+                          Reload editor</button
+                        ><button
+                          class="button"
+                          x-show="book.runtime!=='Local'"
+                          @click="connectForm(true)"
+                        >
+                          Reconnect runtime
+                        </button>
+                      </div>
+                      <label class="mt-field"
+                        ><span>Track custom training</span
+                        ><input
+                          x-model="customName"
+                          placeholder="Run name" /></label
+                      ><label class="mt-field"
+                        ><span>Planned steps</span
+                        ><input
+                          type="number"
+                          min="1"
+                          x-model.number="customSteps"
+                      /></label>
+                      <button
+                        class="button"
+                        @click="registerRun()"
+                        :disabled="!customName||Boolean(busy)"
+                      >
+                        Add tracking cell
+                      </button>
+                    </div>
+                  </details>
+                </div></template
+              >
+            </div></template
+          >
+          <template x-if="tab==='Models' && !form"
+            ><section class="mt-body mt-library">
+              <div class="mt-inline">
+                <h3>Model library</h3>
+                <button
+                  class="button mt-secondary"
+                  type="button"
+                  :disabled="catalogLoading"
+                  :aria-busy="catalogLoading"
+                  @click="searchModels();refreshLibrary()"
+                >
+                  <x-icon name="refresh" aria-hidden="true"></x-icon> Refresh
+                </button>
+              </div>
+              <div class="mt-sources" role="group" aria-label="Model sources">
+                <template x-for="s in sources" :key="s.id">
+                  <button
+                    type="button"
+                    :aria-pressed="catalogSource===s.id"
+                    @click="searchModels(s.id)"
+                  >
+                    <img
+                      :src="s.logo"
+                      :class="['ollama','lm_studio'].includes(s.id)?'mt-mono':''"
+                      alt=""
+                    /><span x-text="s.name"></span></button
+                ></template>
+              </div>
+              <form class="mt-search" @submit.prevent="searchModels()">
+                <x-icon name="search"></x-icon
+                ><input
+                  type="search"
+                  aria-label="Search models"
+                  :placeholder="['ollama','lm_studio'].includes(catalogSource)?'Filter installed models':'Search models or enter a repository ID'"
+                  :value="catalogQuery"
+                  @input="queueSearch($event.target.value)"
+                /><button class="button">Search</button>
+              </form>
+              <template x-if="['ollama','lm_studio'].includes(catalogSource)"
+                ><div class="mt-stack">
+                  <small
+                    x-show="connectedBase"
+                    role="status"
+                    x-text="'Connected to '+connectedBase"
+                  ></small>
+                  <details>
+                    <summary>Server settings</summary>
+                    <form
+                      class="mt-search"
+                      @submit.prevent="setLocalBase(localBase)"
+                    >
+                      <input
+                        type="url"
+                        x-model="localBase"
+                        aria-label="Local model server"
+                        :placeholder="connectedBase||'Server URL'"
+                      />
+                      <button class="button">Connect</button>
+                      <button
+                        type="button"
+                        class="button mt-secondary"
+                        x-show="localBases[catalogSource]"
+                        @click="setLocalBase('')"
+                      >
+                        Use automatic detection
+                      </button>
+                    </form>
+                  </details>
+                </div></template
+              >
+              <label class="mt-field" x-show="notebooks.length"
+                ><span>Download to notebook</span
+                ><select
+                  x-model="notebook"
+                  @change="notebook=$event.target.value;rememberSelection();cachedModels=[];refreshLibrary()"
+                  aria-label="Download destination"
+                >
+                  <template x-for="b in notebooks"
+                    ><option
+                      :value="b.id"
+                      :selected="b.id===notebook"
+                      x-text="b.name.split('/').pop()+' · '+b.runtime"
+                    ></option
+                  ></template></select
+              ></label>
+              <template x-if="runtimeModels.length"
+                ><details>
+                  <summary
+                    x-text="'Existing training weights on this runtime ('+runtimeModels.length+')'"
+                  ></summary>
+                  <div class="mt-results">
+                    <template x-for="m in runtimeModels" :key="m.path"
+                      ><article class="mt-result">
+                        <div>
+                          <strong x-text="m.id"></strong
+                          ><small x-text="m.source"></small>
+                        </div>
+                        <button class="button" @click="useModel(m.id,m.path)">
+                          Use model
+                        </button>
+                      </article></template
+                    >
+                  </div>
+                </details></template
+              >
+              <template x-if="cachedModels.length"
+                ><div class="mt-stack">
+                  <h4>On this runtime</h4>
+                  <template x-for="item in cachedModels" :key="item.repo"
+                    ><div class="mt-result">
+                      <div>
+                        <strong x-text="item.repo"></strong
+                        ><small
+                          x-text="item.status==='ready'?'Downloaded · '+size(item.total):item.status==='failed'?item.detail:item.total?size(item.done)+' of '+size(item.total):item.status"
+                        ></small
+                        ><progress
+                          x-show="item.status==='downloading'"
+                          :value="item.done"
+                          :max="item.total"
+                        ></progress>
+                      </div>
+                      <button
+                        class="button"
+                        x-show="item.status==='ready'"
+                        @click="useModel(item.repo,item.path)"
+                      >
+                        Use model</button
+                      ><button
+                        class="button"
+                        x-show="item.status==='failed'"
+                        @click="downloadModel({id:item.repo})"
+                      >
+                        Retry
+                      </button>
+                    </div></template
+                  >
+                </div></template
+              >
+              <p
+                class="mt-info"
+                x-show="libraryError"
+                x-text="libraryError"
+              ></p>
+              <h4
+                x-text="['ollama','lm_studio'].includes(catalogSource)?'Installed models':'Available models'"
+              ></h4>
+              <p
+                class="mt-info"
+                role="status"
+                x-show="catalogLoading||catalogError||!catalogRows.length"
+                x-text="catalogLoading?(catalogSource==='ollama'||catalogSource==='lm_studio'?'Checking local server…':'Searching…'):catalogError||(connectedBase && !localTotal?'Connected. No models installed.':'No matching models.')"
+              ></p>
+              <small
+                x-show="['ollama','lm_studio'].includes(catalogSource) && catalogRows.length"
+                >For a model packaged for inference, select its original
+                training weights.</small
+              >
+              <div
+                class="mt-inline"
+                x-show="!workspaceChat && catalogRows.length && !['ollama','lm_studio'].includes(catalogSource)"
+              >
+                <select
+                  class="mt-workspace-select"
+                  aria-label="Chat for model training"
+                  @change="if ($event.target.value) $store.chats.selectChat($event.target.value)"
+                >
+                  <option value="" selected>Select a chat for training</option>
+                  <template
+                    x-for="c in $store.chats.topLevelContexts()"
+                    :key="c.id"
+                  >
+                    <option
+                      :value="c.id"
+                      x-text="$store.chats.displayName(c)"
+                    ></option>
+                  </template>
+                </select>
+                <button class="button mt-secondary" @click="$store.chats.newChat()">
+                  New chat
+                </button>
+              </div>
+              <div class="mt-results">
+                <template x-for="item in catalogRows" :key="item.id"
+                  ><article class="mt-result">
+                    <div>
+                      <strong x-text="item.id"></strong
+                      ><small
+                        x-text="[item.format,item.downloads!=null?catalogCount(item.downloads)+' downloads':item.size?size(item.size):'',item.gated?'Access approval required':''].filter(Boolean).join(' · ')"
+                      ></small>
+                    </div>
+                    <template
+                      x-if="['ollama','lm_studio'].includes(catalogSource)"
+                      ><button class="button" @click="findWeights(item)">
+                        Find training weights
+                      </button></template
+                    >
+                    <template
+                      x-if="!['ollama','lm_studio'].includes(catalogSource)"
+                      ><div class="mt-row-ops">
+                        <button
+                          class="button"
+                          :disabled="!workspaceChat"
+                          @click="useModel(item.id)"
+                        >
+                          Use model</button
+                        ><button
+                          class="button mt-download"
+                          :disabled="!workspaceChat"
+                          @click="downloadModel(item)"
+                          :aria-label="'Download '+item.id"
+                          title="Download to notebook"
+                        >
+                          <x-icon name="download"></x-icon>
+                        </button></div
+                    ></template></article
+                ></template>
+              </div></section
+          ></template>
+          <template x-if="tab==='Datasets' && !form"
+            ><section class="mt-body mt-datasets">
+              <div class="mt-inline">
+                <h3
+                  x-text="datasetMode==='review'?datasetView?.name:datasetMode==='create'?'Create dataset':'Datasets'"
+                ></h3>
+                <button
+                  class="button"
+                  x-show="datasetMode==='list'"
+                  @click="newDataset()"
+                >
+                  New dataset
+                </button>
+                <button
+                  class="button mt-secondary"
+                  x-show="datasetMode!=='list'"
+                  @click="datasetId='';datasetView=null;editExample=null;datasetMode='list';listDatasets()"
+                >
+                  All datasets
+                </button>
+              </div>
+              <p
+                class="mt-info"
+                role="status"
+                x-show="datasetNotice"
+                x-text="datasetNotice"
+              ></p>
+              <template x-if="datasetMode==='list'"
+                ><div class="mt-stack">
+                  <p x-show="!drafts.length">
+                    Build a dataset from saved conversations and knowledge, then
+                    review it before training.
+                  </p>
+                  <template x-for="d in drafts" :key="d.id"
+                    ><button class="mt-draft" @click="viewDataset(d.id)">
+                      <x-icon name="dataset"></x-icon
+                      ><strong x-text="d.name"></strong
+                      ><small x-text="d.format"></small
+                      ><x-icon name="chevron_right"></x-icon></button
+                  ></template></div
+              ></template>
+              <template x-if="datasetMode==='create'"
+                ><div class="mt-stack">
+                  <label class="mt-field"
+                    ><span>Dataset name</span
+                    ><input
+                      x-model="datasetName"
+                      placeholder="e.g. Support conversations"
+                      maxlength="100"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Training format</span
+                    ><select x-model="datasetFormat">
+                      <option value="instruction">
+                        Instruction fine-tuning
+                      </option>
+                      <option value="text">Training text</option>
+                      <option value="decision">Labeled decisions</option>
+                    </select></label
+                  >
+                  <template x-if="datasetFormat==='decision'"
+                    ><div class="mt-stack">
+                      <label class="mt-field"
+                        ><span>Decision question</span
+                        ><input
+                          x-model="labelPrompt"
+                          placeholder="What should the model decide?"
+                      /></label>
+                      <label class="mt-field"
+                        ><span>Answer type</span
+                        ><select x-model="labelType">
+                          <option value="noul">Yes or no</option>
+                          <option value="choice">Choose an option</option>
+                          <option value="score">Ordered score</option>
+                        </select></label
+                      >
+                      <label x-show="labelType!=='noul'" class="mt-field"
+                        ><span>Options, one per line</span
+                        ><textarea rows="3" x-model="labelOptions"></textarea>
+                      </label>
+                      <small
+                        >Label each example during review. Its state contains
+                        only information available before the decision.</small
+                      >
+                    </div></template
+                  >
+                  <label class="mt-field"
+                    ><span>Source scope</span
+                    ><select
+                      x-model="datasetScope"
+                      @change="datasetScope=$event.target.value;sourceInventory()"
+                    >
+                      <option value="current">Current workspace</option>
+                      <option value="all">All saved chats and knowledge</option>
+                    </select></label
+                  >
+                  <div class="mt-search">
+                    <x-icon name="search"></x-icon
+                    ><input
+                      type="search"
+                      aria-label="Filter sources"
+                      placeholder="Filter chats, files or projects"
+                      x-model="datasetFilter"
+                    />
+                  </div>
+                  <div class="mt-inline">
+                    <small x-text="sourceIds.length+' selected'"></small>
+                    <div class="mt-actions">
+                      <button class="button mt-secondary" @click="selectSources(true)">
+                        Select all shown</button
+                      ><button
+                        class="button mt-secondary"
+                        @click="selectSources(false)"
+                      >
+                        Clear shown
+                      </button>
+                    </div>
+                  </div>
+                  <p x-show="sourcePending" role="status">
+                    Reading source list…
+                  </p>
+                  <div class="mt-source-list" x-show="!sourcePending">
+                    <template
+                      x-for="source in filteredSources()"
+                      :key="source.id"
+                      ><label class="mt-source-row"
+                        ><input
+                          type="checkbox"
+                          :checked="sourceIds.includes(source.id)"
+                          @change="toggleSource(source.id)" /><span
+                          ><strong x-text="source.name"></strong
+                          ><small
+                            x-text="(source.kind==='chat'?'Chat':'Knowledge')+(source.project?' · '+source.project:'')"
+                          ></small></span></label
+                    ></template>
+                    <p x-show="!filteredSources().length">
+                      No sources match this scope and filter.
+                    </p>
+                  </div>
+                  <button
+                    class="button"
+                    @click="buildDataset()"
+                    :disabled="!datasetName.trim()||!sourceIds.length||busy||(datasetFormat==='decision'&&!labelPrompt.trim())"
+                  >
+                    Build review draft
+                  </button>
+                </div></template
+              >
+              <template x-if="datasetMode==='review' && datasetView"
+                ><div class="mt-stack">
+                  <p
+                    x-show="datasetView.status==='building'"
+                    role="status"
+                    x-text="'Processing '+datasetView.done+' of '+datasetView.total+' sources…'"
+                  ></p>
+                  <p x-show="datasetView.status==='interrupted'">
+                    Source processing was interrupted. Create a new draft to
+                    rebuild it.
+                  </p>
+                  <div class="mt-inline">
+                    <small
+                      x-text="datasetView.included+' of '+datasetView.count+' examples included · '+datasetView.duplicates+' duplicates removed'"
+                    ></small>
+                  </div>
+                  <details x-show="datasetView.issues.length">
+                    <summary
+                      x-text="datasetView.issues.length+' source notes'"
+                    ></summary>
+                    <template x-for="issue in datasetView.issues"
+                      ><p x-text="issue"></p
+                    ></template>
+                  </details>
+                  <div class="mt-results">
+                    <template x-for="row in datasetView.examples" :key="row.id"
+                      ><div class="mt-result">
+                        <div>
+                          <small x-text="row.source+' · '+row.origin"></small
+                          ><strong x-text="rowTitle(row)"></strong
+                          ><small
+                            x-text="row.included?'Included':'Needs review'"
+                          ></small>
+                        </div>
+                        <button
+                          class="button"
+                          @click="editDatasetRow(row)"
+                          :disabled="datasetView.status!=='review'"
+                        >
+                          Review
+                        </button>
+                      </div></template
+                    >
+                  </div>
+                  <template x-if="editExample"
+                    ><section class="mt-review">
+                      <div class="mt-inline">
+                        <h4 x-text="editExample.origin"></h4>
+                        <button class="button mt-secondary" @click="editExample=null">
+                          Close
+                        </button>
+                      </div>
+                      <template x-if="datasetView.format==='instruction'"
+                        ><div class="mt-stack">
+                          <template x-for="m in editPayload.messages"
+                            ><label class="mt-field"
+                              ><span
+                                x-text="m.role==='user'?'User prompt':'Assistant response'"
+                              ></span
+                              ><textarea
+                                x-model="m.content"
+                                rows="3"
+                              ></textarea></label
+                          ></template></div
+                      ></template>
+                      <label
+                        class="mt-field"
+                        x-show="datasetView.format==='text'"
+                        ><span>Training text</span
+                        ><textarea
+                          x-model="editPayload.text"
+                          rows="5"
+                        ></textarea>
+                      </label>
+                      <template x-if="datasetView.format==='decision'"
+                        ><div class="mt-stack">
+                          <label class="mt-field"
+                            ><span>State</span
+                            ><textarea
+                              x-model="editStateText"
+                              placeholder="Decision input or structured JSON"
+                              rows="4"
+                            ></textarea>
+                          </label>
+                          <template
+                            x-for="[key,q] in Object.entries(editPayload.questions)"
+                            ><label class="mt-field"
+                              ><span x-text="q.instructions"></span
+                              ><select
+                                :aria-label="q.instructions"
+                                @change="changeGold(key,$event.target.value)"
+                              >
+                                <option
+                                  value=""
+                                  :selected="editPayload.gold[key]==null"
+                                >
+                                  Choose correct answer
+                                </option>
+                                <template
+                                  x-for="[value,label] in editGoldOptions(q)"
+                                  ><option
+                                    :value="value"
+                                    :selected="String(editPayload.gold[key])===value"
+                                    x-text="label"
+                                  ></option
+                                ></template></select></label
+                          ></template></div
+                      ></template>
+                      <label class="mt-toggle"
+                        ><input
+                          type="checkbox"
+                          role="switch"
+                          x-model="editIncluded"
+                        /><i></i><span>Include in dataset</span></label
+                      >
+                      <button
+                        class="button"
+                        @click="updateExample(editExample,editPayload,editIncluded)"
+                      >
+                        Save example
+                      </button>
+                    </section></template
+                  >
+                  <nav class="mt-pagination" aria-label="Dataset pages" x-show="datasetView.count>8">
+                    <button type="button" class="button mt-secondary"
+                      :disabled="datasetView.page===0 || Boolean(busy)"
+                      @click="editExample=null;viewDataset(datasetId,datasetView.page-1)">
+                      <x-icon name="chevron_left" aria-hidden="true"></x-icon> Previous
+                    </button>
+                    <small aria-live="polite"
+                      x-text="'Page '+(datasetView.page+1)+' of '+Math.ceil(datasetView.count/8)"></small>
+                    <button type="button" class="button mt-secondary"
+                      :disabled="(datasetView.page+1)*8>=datasetView.count || Boolean(busy)"
+                      @click="editExample=null;viewDataset(datasetId,datasetView.page+1)">
+                      Next <x-icon name="chevron_right" aria-hidden="true"></x-icon>
+                    </button>
+                  </nav>
+                  <button
+                    class="button"
+                    x-show="datasetView.status==='review'"
+                    :disabled="!datasetView.included||busy||editExample"
+                    @click="saveDataset()"
+                  >
+                    Save included examples as JSONL
+                  </button>
+                  <template x-if="datasetView.exports.length"
+                    ><div class="mt-stack">
+                      <h4>Saved versions</h4>
+                      <label class="mt-field" x-show="notebooks.length"
+                        ><span>Training destination</span
+                        ><select
+                          x-model="notebook"
+                          @change="rememberSelection()"
+                        >
+                          <template x-for="b in notebooks"
+                            ><option
+                              :value="b.id"
+                              :selected="b.id===notebook"
+                              x-text="b.name.split('/').pop()+' · '+b.runtime"
+                            ></option
+                          ></template></select
+                      ></label>
+                      <template x-for="v in datasetView.exports"
+                        ><div class="mt-review">
+                          <strong x-text="v.filename"></strong
+                          ><small
+                            x-text="v.rows+(v.rows===1?' row · ':' rows · ')+v.digest.slice(0,12)"
+                          ></small>
+                          <div class="mt-actions">
+                            <button class="button" @click="downloadDataset(v)">
+                              Download JSONL</button
+                            ><button
+                              class="button mt-secondary"
+                              @click="downloadDataset(v,true)"
+                            >
+                              Source index
+                            </button>
+                          </div>
+                          <button
+                            class="button"
+                            :disabled="!notebook||busy"
+                            @click="sendDataset(v)"
+                            x-text="'Copy to '+(book?.runtime||'notebook')+' and configure run'"
+                          ></button></div
+                      ></template></div
+                  ></template></div
+              ></template></section
+          ></template>
+          <template x-if="tab==='Runs' && !form"
+            ><div class="mt-body">
+              <template x-if="!runs.length"
+                ><div class="mt-empty">
+                  <x-icon name="monitoring"></x-icon>
+                  <h3>Train a model</h3>
+                  <p>
+                    Choose a notebook, model and dataset. You can export the
+                    result or apply it in Agent Zero.
+                  </p>
+                  <button type="button" class="button" @click="newRun()">
+                    New training run
+                  </button>
+                </div></template
+              >
+              <template x-if="selected"
+                ><div class="mt-stack">
+                  <label class="mt-field"
+                    ><span>Training run</span
+                    ><select
+                      :value="run"
+                      @change="selectRun($event.target.value)"
+                    >
+                      <template x-for="r in runs"
+                        ><option
+                          :value="r.id"
+                          x-text="modelTitle(r.spec)+' · '+r.spec.recipe+' · '+new Date(r.created*1000).toLocaleString()"
+                        ></option
+                      ></template></select
+                  ></label>
+                  <div class="mt-title">
+                    <img
+                      src="/plugins/marimo_training/webui/assets/unsloth.png"
+                      alt="Unsloth"
+                    />
+                    <h3
+                      x-text="modelTitle(selected.spec)"
+                      :title="selected.spec.model"
+                    ></h3>
+                    <span
+                      class="mt-state"
+                      x-text="view.state.status || 'Connecting'"
+                    ></span>
+                  </div>
+                  <div class="mt-inline">
+                    <span
+                      x-text="'Step '+(latest.step??'—')+' / '+selected.spec.steps"
+                    ></span
+                    ><span
+                      x-text="latest.total?progress.toFixed(1)+'%':''"
+                    ></span>
+                  </div>
+                  <progress
+                    aria-label="Training progress"
+                    max="100"
+                    :value="latest.total?progress:null"
+                  ></progress>
+                  <p x-show="view.state.detail" x-text="view.state.detail"></p>
+                  <div class="mt-metrics">
+                    <div>
+                      <small>Tokens/s</small
+                      ><strong
+                        x-text="number(latest.tokens_per_second)"
+                      ></strong>
+                    </div>
+                    <div>
+                      <small>Elapsed</small
+                      ><strong x-text="duration(latest.elapsed)"></strong>
+                    </div>
+                    <div>
+                      <small>Remaining</small><strong x-text="eta"></strong>
+                    </div>
+                    <div>
+                      <small>GPU memory</small
+                      ><strong
+                        x-text="memory(latest.vram_used)+' / '+memory(latest.vram_total)"
+                      ></strong>
+                    </div>
+                  </div>
+                  <template x-if="view.decision_metrics"
+                    ><section class="mt-figure">
+                      <h4>Held-out decisions</h4>
+                      <div class="mt-metrics">
+                        <div>
+                          <small>Base accuracy</small
+                          ><strong
+                            x-text="percent(view.decision_metrics.before.accuracy)"
+                          ></strong>
+                        </div>
+                        <div>
+                          <small>Tuned accuracy</small
+                          ><strong
+                            x-text="percent(view.decision_metrics.after?.accuracy)"
+                          ></strong>
+                        </div>
+                        <div>
+                          <small>Record accuracy</small
+                          ><strong
+                            x-text="percent(view.decision_metrics.after?.record_accuracy)"
+                          ></strong>
+                        </div>
+                        <div>
+                          <small>Calibration error</small
+                          ><strong
+                            x-text="percent(view.decision_metrics.calibration?.ece)"
+                          ></strong>
+                        </div>
+                      </div></section
+                  ></template>
+                  <section class="mt-figure">
+                    <div class="mt-inline">
+                      <h4>Loss</h4>
+                      <select
+                        class="mt-range"
+                        aria-label="Visible steps"
+                        x-model.number="stepWindow"
+                        @change="redraw()"
+                      >
+                        <option
+                          value="0"
+                          x-text="view.history_truncated ? 'Available history' : 'All steps'"
+                        ></option>
+                        <option value="25">Last 25 steps</option>
+                        <option value="100">Last 100 steps</option>
+                      </select>
+                    </div>
+                    <div class="mt-series">
+                      <button
+                        :aria-pressed="trainLine"
+                        @click="trainLine=!trainLine;redraw()"
+                      >
+                        <i></i>Training</button
+                      ><button
+                        :aria-pressed="evalLine"
+                        @click="evalLine=!evalLine;redraw()"
+                      >
+                        <i></i>Evaluation
+                      </button>
+                    </div>
+                    <div class="mt-plot">
+                      <canvas
+                        data-metric="loss"
+                        role="img"
+                        aria-label="Loss by training step. Inspect individual samples with the slider below."
+                      ></canvas>
+                    </div>
+                    <div class="mt-sample" x-show="view.events.length">
+                      <input
+                        aria-label="Inspect sample"
+                        type="range"
+                        min="0"
+                        :max="Math.max(0,view.events.length-1)"
+                        :value="sample"
+                        @input="inspect($event.target.value)"
+                      /><output x-text="sampleLabel"></output
+                      ><button
+                        x-show="!follow"
+                        class="button mt-secondary"
+                        @click="followLatest()"
+                      >
+                        Latest
+                      </button>
+                    </div>
+                  </section>
+                  <template x-if="reportedMetrics.length"
+                    ><section class="mt-figure">
+                      <label class="mt-field"
+                        ><span>Metric</span
+                        ><select
+                          :value="activeMetric"
+                          @change="metric=$event.target.value;redraw()"
+                        >
+                          <template
+                            x-for="[id,name] in reportedMetrics"
+                            :key="id"
+                            ><option
+                              :value="id"
+                              :selected="activeMetric===id"
+                              x-text="name"
+                            ></option
+                          ></template></select
+                      ></label>
+                      <div class="mt-plot">
+                        <canvas
+                          :data-metric="activeMetric"
+                          x-effect="activeMetric;redraw()"
+                          role="img"
+                          aria-label="Selected metric by training step"
+                        ></canvas>
+                      </div></section
+                  ></template>
+                  <small
+                    x-show="latest.time"
+                    x-text="'Last sample '+new Date(latest.time*1000).toLocaleTimeString()"
+                  ></small>
+                  <details>
+                    <summary>Worker log</summary>
+                    <pre x-text="view.log||'Waiting for worker output'"></pre>
+                  </details>
+                  <div
+                    class="mt-actions"
+                    x-show="['running','preparing','queued'].includes(view.state.status)"
+                  >
+                    <button
+                      type="button"
+                      class="button"
+                      @click="action('stop')"
+                      :disabled="Boolean(busy)"
+                    >
+                      Stop at checkpoint
+                    </button>
+                  </div>
+                  <template
+                    x-if="selected.spec.recipe!=='notebook' && view.artifacts.some(a=>a.name.startsWith('checkpoint-')) && !['running','preparing','queued'].includes(view.state.status)"
+                    ><div class="mt-actions">
+                      <select
+                        aria-label="Resume checkpoint"
+                        x-model="checkpoint"
+                      >
+                        <option value="">Choose checkpoint</option>
+                        <template
+                          x-for="a in view.artifacts.filter(a=>a.name.startsWith('checkpoint-'))"
+                          ><option :value="a.name" x-text="a.name"></option
+                        ></template></select
+                      ><button
+                        type="button"
+                        class="button"
+                        @click="action('resume',{checkpoint})"
+                        :disabled="Boolean(busy) || !checkpoint"
+                      >
+                        Resume
+                      </button>
+                    </div></template
+                  >
+                </div></template
+              >
+            </div></template
+          >
+          <template x-if="tab==='Artifacts' && !form"
+            ><div class="mt-body">
+              <h3>Run artifacts</h3>
+              <details>
+                <summary>
+                  Apply an external decision model in Agent Zero
+                </summary>
+                <div class="mt-stack">
+                  <label class="mt-field"
+                    ><span>API base URL</span
+                    ><input
+                      type="url"
+                      x-model="decisionBase"
+                      placeholder="http://host.docker.internal:8888/v1"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Served decision model</span
+                    ><input
+                      x-model="decisionName"
+                      placeholder="Model name in Unsloth Studio"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Endpoint key</span
+                    ><input
+                      type="password"
+                      x-model="decisionKey"
+                      autocomplete="off"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Agent Zero job</span
+                    ><select x-model="jobKind">
+                      <option value="custom">Custom scoring</option>
+                      <option value="verification">
+                        Choose the next verification check
+                      </option>
+                      <option value="tool_selection">
+                        Shortlist an available tool
+                      </option>
+                      <option value="retrieval">
+                        Choose an authorized source
+                      </option>
+                    </select></label
+                  >
+                  <label class="mt-field"
+                    ><span>Minimum confidence</span
+                    ><input
+                      type="number"
+                      min="0"
+                      max="1"
+                      step=".05"
+                      x-model.number="jobConfidence"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Assigned questions (JSON)</span
+                    ><textarea
+                      rows="3"
+                      x-model="jobQuestions"
+                      placeholder="Named questions with types, instructions and criteria"
+                    ></textarea>
+                  </label>
+                  <label class="mt-field"
+                    ><span>Decision task</span
+                    ><input
+                      x-model="decisionPurpose"
+                      maxlength="300"
+                      placeholder="e.g. choose the next verification step"
+                  /></label>
+                  <button
+                    class="button"
+                    @click="bindDecisionEndpoint()"
+                    :disabled="Boolean(busy)||!decisionName||!decisionBase"
+                  >
+                    Test and use for agent decisions
+                  </button>
+                  <template x-if="decision"
+                    ><div class="mt-actions">
+                      <small
+                        x-text="decision.source==='endpoint'?'Using '+decision.model:'Using notebook adapter '+decision.run.slice(0,8)"
+                      ></small
+                      ><button class="button" @click="useDecision(false)">
+                        Disconnect decision model
+                      </button>
+                    </div></template
+                  >
+                </div>
+              </details>
+              <details>
+                <summary>Use a language model for this chat</summary>
+                <div class="mt-stack">
+                  <label class="mt-field"
+                    ><span>API base URL</span
+                    ><input
+                      type="url"
+                      x-model="base"
+                      @input="available=[]"
+                      placeholder="http://host.docker.internal:8000/v1"
+                  /></label>
+                  <label class="mt-field"
+                    ><span>Endpoint key</span
+                    ><input
+                      type="password"
+                      autocomplete="off"
+                      x-model="apiKey"
+                      @input="available=[]"
+                  /></label>
+                  <button
+                    class="button"
+                    @click="endpoint(false)"
+                    :disabled="!base || Boolean(busy)"
+                  >
+                    Test connection
+                  </button>
+                  <template x-if="available.length"
+                    ><div class="mt-stack">
+                      <label class="mt-field"
+                        ><span>Loaded model</span
+                        ><select x-model="model">
+                          <template x-for="m in available"
+                            ><option :value="m" x-text="m"></option
+                          ></template></select></label
+                      ><button
+                        class="button"
+                        @click="endpoint(true)"
+                        :disabled="Boolean(busy)"
+                      >
+                        Save connection and use for this chat
+                      </button>
+                    </div></template
+                  >
+                </div>
+              </details>
+              <p x-show="!selected">Select a training run to view its files.</p>
+              <template x-if="selected"
+                ><div class="mt-stack">
+                  <strong
+                    x-text="modelTitle(selected.spec)"
+                    :title="selected.spec.model"
+                  ></strong>
+                  <template x-for="a in view.artifacts"
+                    ><div class="mt-art">
+                      <div>
+                        <strong x-text="a.name"></strong
+                        ><small
+                          x-text="a.files+' files · '+size(a.bytes)"
+                        ></small>
+                      </div>
+                      <button
+                        type="button"
+                        class="button"
+                        @click="action('collect',{artifact:a.name})"
+                        :disabled="Boolean(busy)"
+                      >
+                        Save locally
+                      </button>
+                    </div></template
+                  >
+                  <div x-show="savedPath" class="mt-stack">
+                    <small x-text="savedPath"></small
+                    ><button class="button" @click="revealArtifact()">
+                      Open saved files
+                    </button>
+                  </div>
+                  <template
+                    x-if="['instruction','pretraining'].includes(selected.spec.recipe) && view.artifacts.some(a=>a.name==='adapter')"
+                    ><div class="mt-stack">
+                      <div class="mt-actions">
+                        <button
+                          type="button"
+                          class="button"
+                          @click="action('gguf')"
+                          :disabled="Boolean(busy)"
+                        >
+                          Export GGUF</button
+                        ><button
+                          type="button"
+                          class="button"
+                          @click="action('merged')"
+                          :disabled="Boolean(busy)"
+                        >
+                          Merge weights
+                        </button>
+                      </div>
+                      <label class="mt-field"
+                        ><span>Evaluation prompt</span
+                        ><input
+                          x-model="prompt"
+                          placeholder="Enter a held-out prompt" /></label
+                      ><button
+                        type="button"
+                        class="button"
+                        @click="action('compare',{prompt})"
+                        :disabled="Boolean(busy) || !prompt"
+                      >
+                        Compare base and adapter
+                      </button>
+                      <template x-if="view.comparison"
+                        ><div>
+                          <h4>Base</h4>
+                          <p x-text="view.comparison.base"></p>
+                          <h4>Fine-tuned</h4>
+                          <p x-text="view.comparison.tuned"></p></div
+                      ></template></div
+                  ></template>
+                  <template
+                    x-if="selected.spec.recipe==='decision' && view.artifacts.some(a=>a.name==='adapter')"
+                    ><section class="mt-stack">
+                      <details
+                        @toggle="if($event.target.open && !jobSchemas.length)loadJobQuestions()"
+                      >
+                        <summary>
+                          Apply this decision model in Agent Zero
+                        </summary>
+                        <div class="mt-stack">
+                          <button class="button" @click="loadJobQuestions()">
+                            Load trained questions
+                          </button>
+                          <template x-if="jobSchemas.length"
+                            ><label class="mt-field"
+                              ><span>Trained question</span
+                              ><select
+                                @change="chooseJobQuestion($event.target.value)"
+                              >
+                                <option value="">
+                                  Choose from the training set
+                                </option>
+                                <template x-for="(q,i) in jobSchemas"
+                                  ><option
+                                    :value="i"
+                                    x-text="q.name+' · '+q.question.instructions"
+                                  ></option
+                                ></template></select></label
+                          ></template>
+                          <label class="mt-field"
+                            ><span>Agent Zero job</span
+                            ><select x-model="jobKind">
+                              <option value="custom">Custom scoring</option>
+                              <option value="verification">
+                                Choose the next verification check
+                              </option>
+                              <option value="tool_selection">
+                                Shortlist an available tool
+                              </option>
+                              <option value="retrieval">
+                                Choose an authorized source
+                              </option>
+                            </select></label
+                          >
+                          <label class="mt-field"
+                            ><span>Minimum confidence</span
+                            ><input
+                              type="number"
+                              min="0"
+                              max="1"
+                              step=".05"
+                              x-model.number="jobConfidence"
+                          /></label>
+                          <details>
+                            <summary>Inspect assigned questions</summary>
+                            <label class="mt-field"
+                              ><span>Assigned questions (JSON)</span
+                              ><textarea
+                                rows="3"
+                                x-model="jobQuestions"
+                                placeholder="Named questions with types, instructions and criteria"
+                              ></textarea>
+                            </label>
+                          </details>
+                          <label class="mt-field"
+                            ><span>Decision task</span
+                            ><input
+                              x-model="decisionPurpose"
+                              maxlength="300"
+                              placeholder="e.g. choose the next verification step"
+                          /></label>
+                          <label class="mt-toggle"
+                            ><input
+                              type="checkbox"
+                              role="switch"
+                              :checked="decision?.run===run"
+                              @change="useDecision($event.target.checked)"
+                              :disabled="Boolean(busy)"
+                            /><i aria-hidden="true"></i
+                            ><span>Use for agent decisions</span></label
+                          >
+                          <small x-show="decision?.run===run"
+                            >Agents in this workspace can score typed questions
+                            on this notebook.</small
+                          >
+                        </div>
+                      </details>
+                      <h4>Try a decision</h4>
+                      <label class="mt-field"
+                        ><span>State</span
+                        ><textarea rows="2" x-model="decisionState"></textarea>
+                      </label>
+                      <label class="mt-field"
+                        ><span>Questions (JSON)</span
+                        ><textarea
+                          rows="4"
+                          spellcheck="false"
+                          x-model="decisionQuestions"
+                        ></textarea>
+                      </label>
+                      <button
+                        class="button"
+                        @click="predictDecision()"
+                        :disabled="Boolean(busy)||!decisionState||['preparing','running','queued'].includes(view.state.status)"
+                      >
+                        Predict
+                      </button>
+                      <template
+                        x-for="[name,result] in Object.entries(view.prediction||{})"
+                        ><div class="mt-stack">
+                          <strong
+                            x-text="name+' · '+String(result.answer)"
+                          ></strong>
+                          <template
+                            x-for="[option,prob] in Object.entries(result.probabilities||{})"
+                            ><div>
+                              <div class="mt-inline">
+                                <span x-text="option"></span
+                                ><span x-text="percent(prob)"></span>
+                              </div>
+                              <progress
+                                max="1"
+                                :value="prob"
+                                :aria-label="option"
+                              ></progress></div
+                          ></template></div
+                      ></template></section
+                  ></template>
+                  <label class="mt-toggle"
+                    ><input type="checkbox" role="switch" x-model="offline" /><i
+                      aria-hidden="true"
+                    ></i
+                    ><span>Bundle offline runtime</span></label
+                  ><button
+                    type="button"
+                    class="button"
+                    @click="action('wasm',{offline})"
+                    :disabled="Boolean(busy)"
+                  >
+                    Export WASM report
+                  </button>
+                </div></template
+              >
+            </div></template
+          >
+        </section></template
+      >
+    </div>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+name: marimo_training
+title: Model Training
+version: 0.2.2
+a0_version: "3.*"
+description: Pair on marimo notebooks and train, monitor and export language and decision models with Unsloth.
+settings_sections: []
+per_project_config: true
+per_agent_config: true

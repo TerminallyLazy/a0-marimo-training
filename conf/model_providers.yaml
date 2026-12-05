@@ -1,0 +1,8 @@
+chat:
+  marimo_unsloth:
+    name: Unsloth Studio
+    litellm_provider: openai
+    models_list:
+      endpoint_url: /models
+    kwargs:
+      a0_api_mode: chat

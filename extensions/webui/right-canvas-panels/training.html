@@ -1,0 +1,6 @@
+<div class="right-canvas-surface-panel" data-surface-id="model-training"
+  :class="{'is-active':$store.rightCanvas.isSurfaceVisible('model-training'),'is-mounted':$store.rightCanvas.isSurfaceRendered('model-training')}"
+  :aria-hidden="(!$store.rightCanvas.isSurfaceVisible('model-training')).toString()"
+  x-effect="$store.modelTraining?.visibility($store.rightCanvas.isSurfaceVisible('model-training'), $store.chats?.selected)">
+  <x-component path="/plugins/marimo_training/webui/main.html"></x-component>
+</div>
