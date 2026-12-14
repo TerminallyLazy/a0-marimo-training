@@ -51,6 +51,27 @@ For a **decision model**, first use **Artifacts → Try a decision** on examples
 
 Parent agents and subagents can use the **decision-inference** skill to call the saved job. A routing model answers one trained choice question. The tool abstains when its answer is outside the supplied candidates or below the configured threshold. Agent Zero’s ordinary permission checks govern the actual tool call. Evaluate on representative held-out cases before assigning a model to a real job.
 
+Confidence comes from the selected answer's probability when a nonempty distribution is supplied. Otherwise, a supplied scalar confidence must be a finite integer or float in `[0, 1]`; booleans and numeric strings are rejected. Missing or null confidence abstains when a positive minimum is configured, and confidence exactly at the minimum passes.
+
+### Optional Decision tab: one-record advisory
+
+This view is **off by default**. It does not select or download a model. It uses an existing chat-local **Custom** endpoint assignment with one `route` choice (`keep`, `repair`, `decline`) and a minimum confidence of `0.9`. It does not use a training notebook, observe turns, change calls or authorize execution.
+
+In **Decision**, check the model and destination, choose a synthetic example or supply one approved, already-redacted JSON record, confirm that single review and choose **Score once**. Preprocessing preserves snippets and arguments; it is not redaction. The record is limited to 65,536 UTF-8 bytes plus an optional final newline. Editing it or leaving the view clears consent. Closing the view cannot recall a request already sent.
+
+The authenticated `POST /api/plugins/marimo_training/decision_advisory` submits the exact decoded projection to the saved job with its original questions. No score is retried. A missing model confirmation, invalid response, error or abstention produces no recommendation. A possible prior send or incomplete stream blocks both `keep` and `repair`; a `repair` also requires explicit normalization permission in the projection. A blocked answer is not a model `decline`. No result proves delivery or grants permission to act.
+
+**Operator configuration.** Only for installations that already have a trusted compatible projector, isolated guest and local Decision API. Set `MARIMO_TRAINING_ADVISORY` in the server environment to a JSON object containing exactly these six string fields. Do not accept the profile from a browser, a model or a project file.
+
+| Field | Value |
+| --- | --- |
+| `workspace` | First 24 hex characters of SHA-256 of the UTF-8 string `chat:` followed by the chat ID. Project and inherited assignments are excluded. |
+| `assignment` | Lowercase SHA-256 of the reviewed `decision` object from the training summary, including purpose, endpoint, questions and threshold. Use `helpers/advisory.py`'s `assignment()` on the full object, not a displayed subset. |
+| `sandbox`, `instance` | Name and exact instance ID of a running non-service Agent Zero sandbox with networking disabled. Review its mounts and guest runtime separately. |
+| `projector`, `sha256` | Absolute guest path and lowercase SHA-256 of the trusted, self-verifying projector. The guest needs `/opt/a0-python/bin/python3.12`, its projector dependencies and `/usr/bin/timeout`. |
+
+The projector reads one record on stdin with `--input - --format json` and emits one JSON string plus LF and no stderr. The decoded string starts with `REQUEST ` and ends with a newline-prefixed `OBSERVATIONS ` JSON object describing `delivery` (`unsent` or `possible prior send`), `stream` (`complete` for a final stream) and `normalization` (boolean). Whitespace is significant. The endpoint must confirm the configured model and return a complete numeric probability distribution. Only loopback or `host.docker.internal` destinations qualify. The profile, model and projector are not bundled. Remove the environment setting to disable the view after the server reloads its environment; this does not clear the underlying decision assignment.
+
 [See the release verification and synthetic training results.](docs/verification.md)
 
 ## Runtime and storage

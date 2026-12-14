@@ -368,7 +368,10 @@ class Workspace:
         if role in {"user", "decision"} and action == "decision_score":
             from usr.plugins.marimo_training.helpers.decision import decide
 
-            return decide(self, p.get("state"), p.get("questions"), p.get("job"))
+            return decide(
+                self, p.get("state"), p.get("questions"), p.get("job"),
+                require_model=role == "decision" and p.get("require_model") is True,
+            )
         if action == "model_search" and role in {"user", "train"}:
             from usr.plugins.marimo_training.helpers.catalog import search
 

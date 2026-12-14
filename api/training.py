@@ -45,7 +45,14 @@ class Training(ApiHandler):
                         raise ValueError("Export the report first.")
                     return path
                 operation = "endpoint_use" if action == "chat_activate" else action
-                return workspace.operate(operation, input.get("params") or {})
+                result = workspace.operate(operation, input.get("params") or {})
+                if operation == "summary" and workspace.context is context:
+                    from usr.plugins.marimo_training.helpers.advisory import available, profile_for
+
+                    profile = profile_for(context.id)
+                    if available(workspace, result.get("decision"), profile):
+                        result["advisory"] = profile["assignment"]
+                return result
             finally:
                 workspace.db.close()
 

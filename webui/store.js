@@ -9,6 +9,7 @@ import {
 import { readPairPrompt } from "./pair-prompt.js";
 import { plot, metrics, pruneCharts } from "./plot.js";
 
+import { advisory } from "./advisory.js";
 import { library } from "./library.js";
 import { datasetBuilder } from "./datasets.js";
 
@@ -121,6 +122,7 @@ function refreshPlots() {
 }
 const initialView = () => ({ state: {}, events: [], log: "", artifacts: [] });
 export const store = createStore("modelTraining", {
+  ...advisory(() => visible && owner === chat() ? owner : ""),
   ...library(api),
   ...datasetBuilder(api, datasetFile),
   libraryTicks: 0,
@@ -437,6 +439,7 @@ export const store = createStore("modelTraining", {
       this.jobConfidence = 0;
       this.jobQuestions = "";
       this.jobSchemas = [];
+      this.reviewAssignment = "";
       this.decision = null;
       this.uploadFile = null;
       this.busy = "";
@@ -464,6 +467,7 @@ export const store = createStore("modelTraining", {
     }, 2600);
   },
   hide() {
+    this.clearReview();
     if (watched && socket.isConnected())
       socket.emit("training_unwatch", {}).catch(() => {});
     watched = "";
@@ -493,7 +497,12 @@ export const store = createStore("modelTraining", {
     if (seq !== generation) return;
     this.notebooks = r.notebooks;
     this.runs = r.runs;
+    if (this.reviewAssignment !== (r.advisory || "") ||
+        JSON.stringify(this.decision) !== JSON.stringify(r.decision || null))
+      this.clearReview();
+    this.reviewAssignment = r.advisory || "";
     this.decision = r.decision || null;
+    if (this.tab === "Decision" && !this.hasAdvisory()) this.openTab("Artifacts");
     if (!r.runs.some((item) => item.id === this.run)) {
       this.run = "";
     }
@@ -566,6 +575,7 @@ export const store = createStore("modelTraining", {
     }
   },
   openTab(t) {
+    if (t !== "Decision") this.clearReview();
     this.tab = t;
     this.form = "";
     if (t === "Notebook" && this.notebook) this.openEditor();
@@ -579,6 +589,7 @@ export const store = createStore("modelTraining", {
     if (t === "Runs") refreshPlots();
   },
   newRun() {
+    this.clearReview();
     this.tab = "Runs";
     if (this.notebook) this.form = "run";
     else this.connectForm();
