@@ -144,7 +144,7 @@ def interpret(result, binding, state):
             a.get("confidence"),
         )
         if confidence is not None and (
-            not isinstance(confidence, (float, int)) or not 0 <= confidence <= 1
+            type(confidence) not in (float, int) or not 0 <= confidence <= 1
         ):
             raise ValueError("Invalid decision confidence.")
         eligible = (

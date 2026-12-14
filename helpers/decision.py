@@ -76,12 +76,23 @@ def activate(workspace, p):
     return selected(workspace)
 
 
-def endpoint_score(base, key, model, state, questions):
+def endpoint_score(base, key, model, state, questions, *, require_model=False):
     from usr.plugins.marimo_training.helpers.inference import post_inference
 
     raw = post_inference(
         base, key, "systemone", {"model": model, "state": state, "questions": questions}
     )
+    # An advisory must not turn an upstream error or abstention into a score
+    # just because the response also contains an answers object.
+    if require_model and (
+        not isinstance(raw, dict)
+        or raw.get("model") != model
+        or "error" in raw
+        or raw.get("status", "scored") != "scored"
+        or raw.get("job", "custom") != "custom"
+        or raw.get("execution_authorized", False) is not False
+    ):
+        raise ValueError("The Decision API did not confirm the advisory result.")
     answers = raw.get("answers")
     if not isinstance(answers, dict) or set(answers) != set(questions):
         raise ValueError("The Decision API returned an incomplete set of answers.")
@@ -158,7 +169,7 @@ def use_endpoint(workspace, p):
     return selected(workspace)
 
 
-def decide(workspace, state, questions, job):
+def decide(workspace, state, questions, job, *, require_model=False):
     binding = selected(workspace)
     if not binding:
         raise ValueError(
@@ -212,7 +223,9 @@ def decide(workspace, state, questions, job):
             if row["secret"]
             else ""
         )
-        result = endpoint_score(row["base"], key, row["model"], state, questions)
+        result = endpoint_score(
+            row["base"], key, row["model"], state, questions, require_model=require_model
+        )
         if binding != selected(workspace):
             raise ValueError("The active decision model changed. Try again.")
         return interpret(result, binding, state)

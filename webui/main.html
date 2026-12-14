@@ -28,7 +28,7 @@
           </header>
           <nav aria-label="Training views" class="mt-nav">
             <template
-              x-for="item in ['Notebook','Models','Datasets','Runs','Artifacts']"
+              x-for="item in (hasAdvisory() ? ['Decision','Notebook','Models','Datasets','Runs','Artifacts'] : ['Notebook','Models','Datasets','Runs','Artifacts'])"
               ><button
                 type="button"
                 @click="openTab(item)"
@@ -1302,6 +1302,38 @@
               >
             </div></template
           >
+          <template x-if="tab==='Decision' && !form && hasAdvisory()">
+            <section class="mt-body" aria-label="Decision model" x-destroy="clearReview()">
+              <div class="mt-title">
+                <h3>Decision model</h3><span class="mt-state">Advisory only</span>
+              </div>
+              <p><strong x-text="decision.model"></strong> · 90% minimum confidence</p>
+              <p>Destination: <span x-text="decision.base"></span></p>
+              <p>Score one record, not the chat. No tool runs. Possible prior delivery or missing permission always means stop.</p>
+              <div class="mt-actions" role="group" aria-label="Load synthetic example">
+                <small>Examples</small>
+                <button type="button" class="button mt-secondary" :disabled="reviewBusy" @click="exampleReview('native')">Native call</button>
+                <button type="button" class="button mt-secondary" :disabled="reviewBusy" @click="exampleReview('marked')">Marked text</button>
+                <button type="button" class="button mt-secondary" :disabled="reviewBusy" @click="exampleReview('uncertain')">Possible prior send</button>
+              </div>
+              <label class="mt-field">
+                <span>One synthetic or already-redacted tool-call record (JSON)</span>
+                <textarea rows="7" autocomplete="off" spellcheck="false" autocapitalize="off"
+                  :value="reviewInput" @input="changeReview($event.target.value)" :disabled="reviewBusy"
+                  placeholder="Choose an example or paste a record with request, tools, assistant and trusted_delivery."></textarea>
+              </label>
+              <small>Local preprocessing preserves snippets and arguments. It does not redact them.</small>
+              <label class="mt-actions">
+                <input type="checkbox" autocomplete="off" x-model="reviewConsent" :disabled="reviewBusy || !reviewInput.trim()" />
+                <span style="flex:1;min-width:0">I confirm this record is synthetic or approved and redacted. I approve one score on the endpoint shown above.</span>
+              </label>
+              <div class="mt-actions">
+                <button type="button" class="button" :disabled="reviewBusy || !reviewConsent || !reviewInput.trim()" @click="scoreReview()">Score once</button>
+                <button type="button" class="button mt-secondary" :disabled="reviewBusy" @click="clearReview()">Clear</button>
+              </div>
+              <output role="status" aria-live="polite" x-text="reviewBusy ? 'Scoring…' : reviewResult"></output>
+            </section>
+          </template>
           <template x-if="tab==='Artifacts' && !form"
             ><div class="mt-body">
               <h3>Run artifacts</h3>
